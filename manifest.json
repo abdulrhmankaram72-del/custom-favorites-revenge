@@ -1,0 +1,7 @@
+{
+  "name": "CustomFavorites",
+  "description": "Favorites with collapsible categories, unlimited channels and DMs, unread dots and mention badges",
+  "authors": [{ "name": "Custom", "id": "0" }],
+  "main": "index.js",
+  "vendetta": {}
+}
