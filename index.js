@@ -365,7 +365,7 @@ function createAlertResolver(stores) {
   function entryAlert(entry) {
     if (entry.kind === "user")
       return alertFor(entryChannelId(entry), null);
-    const guildId = safe(() => stores.channels?.getChannel(entry.id)?.guild_id ?? null, null) ?? entry.guildId;
+    const guildId = safe(() => stores.channels?.getChannel(entry.id)?.guild_id ?? null, null) ?? entry.guildId ?? null;
     return alertFor(entry.id, guildId);
   }
   function summarizeAlerts(entries) {
@@ -672,7 +672,10 @@ var FavoritesRuntime = class {
   }
   selectedChannelId() {
     try {
-      return this.stores.SelectedChannelStore?.getChannelId?.() ?? null;
+      const result = this.stores.SelectedChannelStore?.getChannelId?.();
+      if (result == null || typeof result !== "string")
+        return null;
+      return result;
     } catch {
       return null;
     }
@@ -706,9 +709,10 @@ var FavoritesRuntime = class {
   }
   openEntry(entry) {
     if (entry.kind === "channel") {
-      let guildId = entry.guildId;
+      let guildId = entry.guildId ?? null;
       try {
-        guildId = this.stores.ChannelStore?.getChannel(entry.id)?.guild_id ?? guildId;
+        const ch = this.stores.ChannelStore?.getChannel(entry.id);
+        guildId = ch?.guild_id ?? guildId;
       } catch {
       }
       openChannelLink(guildId, entry.id);
@@ -761,8 +765,8 @@ function buildRows(state, o) {
   pushEntries(state.uncategorized, null, false, /* @__PURE__ */ new Set());
   state.categories.forEach((category, position) => {
     const summary = o.summarize(category.items);
-    rows.push({ type: "header", key: `cat:${category.id}`, category, summary, position, total: state.categories.length });
-    pushEntries(category.items, category.id, category.collapsed, alertKeySet(summary));
+    rows.push({ type: "header", key: `cat:${category.id}`, category, summary, position: position ?? 0, total: state.categories.length });
+    pushEntries(category.items, category.id, category.collapsed ?? false, alertKeySet(summary));
   });
   if (rows.length === 0)
     rows.push({ type: "empty", key: "empty" });
@@ -801,7 +805,7 @@ function describeEntry(entry, stores) {
   }
   const channel = safe2(() => stores.ChannelStore?.getChannel(entry.id) ?? void 0, void 0);
   if (!channel) {
-    return { name: entry.name, glyph: "#", subtitle: "Channel unavailable", missing: true, guildId: entry.guildId, channelId: entry.id };
+    return { name: entry.name, glyph: "#", subtitle: "Channel unavailable", missing: true, guildId: entry.guildId ?? null, channelId: entry.id };
   }
   return {
     name: channelName(channel, getUser),
